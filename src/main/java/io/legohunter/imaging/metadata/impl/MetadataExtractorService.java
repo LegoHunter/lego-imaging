@@ -128,7 +128,8 @@ public class MetadataExtractorService {
                 parseConditionKeyword(keywords, "ic", "instructions_condition", "instructionscondition", "instructions-condition"),
                 parseConditionKeyword(keywords, "item", "item_condition", "itemcondition", "item-condition"),
                 normalizedCaption,
-                rawKeywords == null || rawKeywords.isEmpty() ? null : String.join("; ", rawKeywords)
+                rawKeywords == null || rawKeywords.isEmpty() ? null : String.join("; ", rawKeywords),
+                trimToNull(keywordValue(keywords, "lwt").orElse(null))
         );
     }
 

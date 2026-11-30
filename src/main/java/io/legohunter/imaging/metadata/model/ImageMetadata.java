@@ -2,8 +2,16 @@ package io.legohunter.imaging.metadata.model;
 
 import java.util.Optional;
 
+/**
+ * What a photo's keywords and caption say.
+ *
+ * <p>A photo names the catalog entry of its item with one or both of two keywords: {@code bl} names a
+ * BrickLink item ({@link #externalItemNumber}), and {@code lwt} names an entry of the LEGO wooden toys
+ * catalog by its key ({@link #woodenToyKey}).
+ */
 public record ImageMetadata(
         String uuid,
+        /** The value of the {@code bl} keyword: a BrickLink item number. Null when the photo has none. */
         String externalItemNumber,
 
         Boolean primary,
@@ -17,8 +25,28 @@ public record ImageMetadata(
         String caption,
 
         /** Every keyword as read from the photo, in order, joined with "; ". Null when the photo has none. */
-        String keywords
+        String keywords,
+
+        /** The value of the {@code lwt} keyword: the key of a wooden toys catalog entry. Null when the photo has none. */
+        String woodenToyKey
 ) {
+
+    /** Without the wooden toy key. */
+    public ImageMetadata(
+            String uuid,
+            String externalItemNumber,
+            Boolean primary,
+            Boolean sealed,
+            Boolean builtOnce,
+            ConditionEnum boxCondition,
+            ConditionEnum instructionsCondition,
+            ConditionEnum itemCondition,
+            String caption,
+            String keywords
+    ) {
+        this(uuid, externalItemNumber, primary, sealed, builtOnce, boxCondition, instructionsCondition, itemCondition,
+                caption, keywords, null);
+    }
 
     /** Without the raw keyword list. */
     public ImageMetadata(
@@ -33,7 +61,7 @@ public record ImageMetadata(
             String caption
     ) {
         this(uuid, externalItemNumber, primary, sealed, builtOnce, boxCondition, instructionsCondition, itemCondition,
-                caption, null);
+                caption, null, null);
     }
 
     public boolean hasUuid() {
@@ -44,8 +72,13 @@ public record ImageMetadata(
         return hasText(externalItemNumber);
     }
 
+    public boolean hasWoodenToyKey() {
+        return hasText(woodenToyKey);
+    }
+
+    /** The uuid, and a catalog entry named by {@code bl}, by {@code lwt}, or by both. */
     public boolean hasRequiredIdentifiers() {
-        return hasUuid() && hasExternalItemNumber();
+        return hasUuid() && (hasExternalItemNumber() || hasWoodenToyKey());
     }
 
     public boolean hasPrimary() {
@@ -151,6 +184,14 @@ public record ImageMetadata(
         }
 
         return externalItemNumber.trim();
+    }
+
+    public Optional<String> externalItemNumberOptional() {
+        return Optional.ofNullable(trimToNull(externalItemNumber));
+    }
+
+    public Optional<String> woodenToyKeyOptional() {
+        return Optional.ofNullable(trimToNull(woodenToyKey));
     }
 
     private static boolean hasText(String value) {
