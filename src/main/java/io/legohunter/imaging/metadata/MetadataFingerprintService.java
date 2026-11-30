@@ -35,6 +35,10 @@ public class MetadataFingerprintService {
         fields.add("instructionsCondition=" + normalizeCondition(metadata.instructionsCondition()));
         fields.add("itemCondition=" + normalizeCondition(metadata.itemCondition()));
         fields.add("caption=" + normalizeText(metadata.caption()));
+        // Only when present, so the hash of every photo without the keyword stays what it was.
+        if (metadata.hasWoodenToyKey()) {
+            fields.add("woodenToyKey=" + normalizeText(metadata.woodenToyKey()));
+        }
         return fields.toString();
     }
 

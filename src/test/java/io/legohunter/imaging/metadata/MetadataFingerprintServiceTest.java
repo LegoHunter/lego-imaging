@@ -29,6 +29,24 @@ class MetadataFingerprintServiceTest {
     }
 
     @Test
+    void calculateHash_ofAPhotoWithoutAWoodenToyKeyIsWhatItWasBeforeTheKeywordExisted() {
+        // The value computed by the release before the lwt keyword; every stored photo carries a hash like it.
+        assertThat(service.calculateHash(metadata("abc123", "4558-1", "Front view")))
+                .isEqualTo("75283f6e9ea5c06cb695c34fb559f4c0457a08ff8f19aeb67b046a8bd4f8f7c5");
+    }
+
+    @Test
+    void calculateHash_changesWithTheWoodenToyKey() {
+        ImageMetadata bricklinkOnly = new ImageMetadata("abc123", "330", null, null, null, null, null, null, null, null, null);
+        ImageMetadata ferry = new ImageMetadata("abc123", "330", null, null, null, null, null, null, null, null, "330-ferry-1957");
+        ImageMetadata train = new ImageMetadata("abc123", "330", null, null, null, null, null, null, null, null, "330-train-1943");
+
+        assertThat(service.calculateHash(ferry))
+                .isNotEqualTo(service.calculateHash(bricklinkOnly))
+                .isNotEqualTo(service.calculateHash(train));
+    }
+
+    @Test
     void calculateHash_requiresMetadata() {
         assertThatThrownBy(() -> service.calculateHash(null))
                 .isInstanceOf(IllegalArgumentException.class)

@@ -173,6 +173,30 @@ class MetadataExtractorServiceTest {
     }
 
     @Test
+    void toImageMetadata_readsTheWoodenToyKeywordBesideOrWithoutTheBricklinkOne() {
+        ImageMetadata woodenOnly = service.toImageMetadata(
+                Map.of("uuid", "uuid-1", "lwt", " 1860-Sewing-Machine_1959 "), null);
+        ImageMetadata both = service.toImageMetadata(
+                Map.of("uuid", "uuid-1", "lwt", "330-ferry-1957", "bl", "330"), null);
+        ImageMetadata bricklinkOnly = service.toImageMetadata(
+                Map.of("uuid", "uuid-1", "bl", "3001"), null);
+
+        assertThat(woodenOnly.woodenToyKey()).isEqualTo("1860-Sewing-Machine_1959");
+        assertThat(woodenOnly.externalItemNumber()).isNull();
+        assertThat(woodenOnly.hasRequiredIdentifiers()).isTrue();
+        assertThat(both.woodenToyKey()).isEqualTo("330-ferry-1957");
+        assertThat(both.externalItemNumber()).isEqualTo("330");
+        assertThat(bricklinkOnly.woodenToyKey()).isNull();
+        assertThat(bricklinkOnly.hasWoodenToyKey()).isFalse();
+    }
+
+    @Test
+    void parseKeywordString_readsTheWoodenToyKeywordInAnyCaseAndKeepsTheCaseOfItsValue() {
+        assertThat(service.parseKeywordString("uuid:abc; LWT: 1860-Sewing-Machine_1959"))
+                .containsEntry("lwt", "1860-Sewing-Machine_1959");
+    }
+
+    @Test
     void toImageMetadata_shouldDefineFlickrPhase3KeywordTaxonomy() {
         ImageMetadata metadata = service.toImageMetadata(
                 Map.of(
