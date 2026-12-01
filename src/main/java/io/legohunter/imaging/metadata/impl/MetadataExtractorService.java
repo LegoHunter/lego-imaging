@@ -14,6 +14,7 @@ import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.security.MessageDigest;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Set;
 import java.util.List;
 import java.util.LinkedHashSet;
@@ -129,8 +130,13 @@ public class MetadataExtractorService {
                 parseConditionKeyword(keywords, "item", "item_condition", "itemcondition", "item-condition"),
                 normalizedCaption,
                 rawKeywords == null || rawKeywords.isEmpty() ? null : String.join("; ", rawKeywords),
-                trimToNull(keywordValue(keywords, "lwt").orElse(null))
+                trimToNull(keywordValue(keywords, "lwt").orElse(null)),
+                upperCaseOrNull(trimToNull(keywordValue(keywords, "type").orElse(null)))
         );
+    }
+
+    private static String upperCaseOrNull(String value) {
+        return value == null ? null : value.toUpperCase(Locale.ROOT);
     }
 
     Map<String, String> parseKeywordString(String raw) {

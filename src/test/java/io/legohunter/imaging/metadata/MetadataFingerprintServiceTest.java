@@ -47,6 +47,19 @@ class MetadataFingerprintServiceTest {
     }
 
     @Test
+    void calculateHash_changesWithTheItemTypeAndIsUnchangedWithoutIt() {
+        ImageMetadata untyped = new ImageMetadata("abc123", "918-1", null, null, null, null, null, null, null, null, null);
+        ImageMetadata set = new ImageMetadata("abc123", "918-1", null, null, null, null, null, null, null, null, null, "S");
+        ImageMetadata gear = new ImageMetadata("abc123", "918-1", null, null, null, null, null, null, null, null, null, "G");
+        ImageMetadata noType = new ImageMetadata("abc123", "918-1", null, null, null, null, null, null, null, null, null, null);
+
+        assertThat(service.calculateHash(set))
+                .isNotEqualTo(service.calculateHash(untyped))
+                .isNotEqualTo(service.calculateHash(gear));
+        assertThat(service.calculateHash(noType)).isEqualTo(service.calculateHash(untyped));
+    }
+
+    @Test
     void calculateHash_requiresMetadata() {
         assertThatThrownBy(() -> service.calculateHash(null))
                 .isInstanceOf(IllegalArgumentException.class)
