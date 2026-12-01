@@ -39,6 +39,9 @@ public class MetadataFingerprintService {
         if (metadata.hasWoodenToyKey()) {
             fields.add("woodenToyKey=" + normalizeText(metadata.woodenToyKey()));
         }
+        if (metadata.hasExternalItemTypeCode()) {
+            fields.add("externalItemTypeCode=" + normalizeText(metadata.externalItemTypeCode()));
+        }
         return fields.toString();
     }
 

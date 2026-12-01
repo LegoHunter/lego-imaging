@@ -191,6 +191,20 @@ class MetadataExtractorServiceTest {
     }
 
     @Test
+    void toImageMetadata_readsTheItemTypeKeywordInUpperCase() {
+        ImageMetadata typed = service.toImageMetadata(
+                service.parseKeywordString("uuid:uuid-1; bl:918-1; Type: g "), null);
+        ImageMetadata untyped = service.toImageMetadata(
+                Map.of("uuid", "uuid-1", "bl", "918-1"), null);
+
+        assertThat(typed.externalItemTypeCode()).isEqualTo("G");
+        assertThat(typed.externalItemTypeCodeOptional()).contains("G");
+        assertThat(typed.externalItemNumber()).isEqualTo("918-1");
+        assertThat(untyped.externalItemTypeCode()).isNull();
+        assertThat(untyped.hasExternalItemTypeCode()).isFalse();
+    }
+
+    @Test
     void parseKeywordString_readsTheWoodenToyKeywordInAnyCaseAndKeepsTheCaseOfItsValue() {
         assertThat(service.parseKeywordString("uuid:abc; LWT: 1860-Sewing-Machine_1959"))
                 .containsEntry("lwt", "1860-Sewing-Machine_1959");
