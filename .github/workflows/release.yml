@@ -1,0 +1,29 @@
+name: Release
+
+# Thin caller for the shared LCMS library release pipeline (HOMELAB-180):
+#   LegoHunter/lego-server-configuration/.github/workflows/maven-library-release.yml
+# push release/** -> tests + release gate (no -SNAPSHOT version); push main (the merge of a release
+# branch) -> approval, publish the release version, tag v<version>, GitHub Release.
+# The procedure is in lego-server-configuration/new-service-repo/README.md ("Library releases").
+# SNAPSHOTs from feature/** and develop are published by build-test-deploy.yml, unchanged.
+
+on:
+  push:
+    branches:
+      - 'release/**'
+      - main
+
+# Upper bound for the shared pipeline's jobs (each job narrows it further). contents:write is used
+# only by the job that tags the release and creates its GitHub Release.
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  release:
+    uses: LegoHunter/lego-server-configuration/.github/workflows/maven-library-release.yml@develop
+    with:
+      java-version: '21'
+      jira-user-email: ${{ vars.JIRA_USER_EMAIL }}
+    secrets:
+      JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
