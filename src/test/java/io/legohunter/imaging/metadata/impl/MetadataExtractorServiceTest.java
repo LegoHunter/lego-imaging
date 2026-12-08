@@ -362,6 +362,19 @@ class MetadataExtractorServiceTest {
         assertThat(service.parseConditionKeyword(Map.of("bc", "M"), (String[]) null)).isNull();
     }
 
+    @Test
+    void extractCaptureTime_readsTheCameraTimeOfARealPhoto() throws Exception {
+        assertThat(service.extractCaptureTime(readTestResource("actual-lego-photos-with-keywords/DSC_0504.JPG")))
+                .isPresent();
+    }
+
+    @Test
+    void extractCaptureTime_isEmptyForAFileWithoutACameraTimeOrThatIsNotAPicture() throws Exception {
+        assertThat(service.extractCaptureTime(createTestImage())).isEmpty();
+        assertThat(service.extractCaptureTime(new byte[]{1, 2, 3})).isEmpty();
+        assertThat(service.extractCaptureTime(null)).isEmpty();
+    }
+
     private byte[] createTestImage() throws Exception {
         BufferedImage image = new BufferedImage(10, 10, BufferedImage.TYPE_INT_RGB);
 

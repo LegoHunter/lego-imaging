@@ -8,6 +8,7 @@ import com.flickr4java.flickr.photos.Extras;
 import com.flickr4java.flickr.photos.Photo;
 import com.flickr4java.flickr.photos.PhotoList;
 import com.flickr4java.flickr.photos.PhotosInterface;
+import com.flickr4java.flickr.photos.Size;
 import com.flickr4java.flickr.photosets.Photosets;
 import com.flickr4java.flickr.photosets.Photoset;
 import com.flickr4java.flickr.photosets.PhotosetsInterface;
@@ -56,6 +57,7 @@ public class FlickrPhotoServiceImpl implements FlickrPhotoService {
     private final PhotosInterface photosInterface;
     private final Auth flickrAuth;
     private final FlickrAccountUsageReader accountUsageReader;
+    private final FlickrOriginalDownloader originalDownloader;
 
     @Override
     public PhotoServiceResponse<String> uploadPhoto(PhotoServiceRequest<PhotoMetaDataV1> request) {
@@ -169,7 +171,7 @@ public class FlickrPhotoServiceImpl implements FlickrPhotoService {
         try {
             PhotoList<Photo> photos = withFlickrAuth(() -> photosetsInterface.getPhotos(
                     searchRequest.getAlbumId(),
-                    Set.of(Extras.DATE_UPLOAD, Extras.URL_M, Extras.URL_O),
+                    Set.of(Extras.DATE_UPLOAD, Extras.URL_M, Extras.URL_O, Extras.ORIGINAL_FORMAT),
                     Flickr.PRIVACY_LEVEL_NO_FILTER,
                     positiveOrZero(searchRequest.getPerPage()),
                     positiveOrZero(searchRequest.getPage())
@@ -330,6 +332,31 @@ public class FlickrPhotoServiceImpl implements FlickrPhotoService {
     }
 
     @Override
+    public PhotoServiceResponse<byte[]> downloadOriginal(PhotoServiceRequest<HostedPhoto> request) {
+        PhotoServiceResponse<byte[]> response;
+        String originalUrl = Optional.ofNullable(request.get())
+                .map(HostedPhoto::getOriginalUrl)
+                .orElse(null);
+        if (originalUrl == null || originalUrl.isBlank()) {
+            String message = "Flickr gave no original file address for this photo";
+            response = new FlickrServiceResponse<>(
+                    new IOException(message),
+                    FlickrServiceResponse.INTERNAL_ERROR_CODE,
+                    message,
+                    PhotoServiceErrorType.VALIDATION_FAILED
+            );
+        } else {
+            try {
+                response = new FlickrServiceResponse<>(originalDownloader.download(originalUrl));
+            } catch (IOException e) {
+                response = new FlickrServiceResponse<>(e, FlickrServiceResponse.INTERNAL_ERROR_CODE, e.getMessage(), PhotoServiceErrorType.NETWORK_ERROR);
+            }
+        }
+        log.debug("Flickr original download error=[{}]", response.isError());
+        return response;
+    }
+
+    @Override
     public PhotoServiceResponse<HostedAccountUsage> getAccountUsage() {
         PhotoServiceResponse<HostedAccountUsage> response;
         try {
@@ -368,8 +395,29 @@ public class FlickrPhotoServiceImpl implements FlickrPhotoService {
                 .title(photo.getTitle())
                 .description(photo.getDescription())
                 .url(photo.getUrl())
+                .originalUrl(originalUrl(photo))
                 .primary(photo.isPrimary())
                 .build();
+    }
+
+    /**
+     * The address of the uploaded file: the {@code url_o} extra when Flickr sent it, otherwise built from the
+     * original secret and format. Null when Flickr sent neither, which is how it answers a caller that may not
+     * download originals.
+     */
+    private String originalUrl(Photo photo) {
+        Size originalSize = photo.getOriginalSize();
+        if (originalSize != null && originalSize.getSource() != null && !originalSize.getSource().isBlank()) {
+            return originalSize.getSource();
+        }
+        if (photo.getOriginalSecret() == null || photo.getOriginalSecret().isBlank()) {
+            return null;
+        }
+        try {
+            return photo.getOriginalUrl();
+        } catch (FlickrException | RuntimeException e) {
+            return null;
+        }
     }
 
     private int positiveOrZero(Integer value) {

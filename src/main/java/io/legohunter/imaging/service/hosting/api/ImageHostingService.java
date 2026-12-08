@@ -43,6 +43,12 @@ public interface ImageHostingService {
 
     PhotoServiceResponse<HostedPhoto> getPhoto(PhotoServiceRequest<String> request);
 
+    /**
+     * The bytes of a photo exactly as they were uploaded, read from {@link HostedPhoto#getOriginalUrl()}. An error
+     * response when the photo carries no such address or the download fails.
+     */
+    PhotoServiceResponse<byte[]> downloadOriginal(PhotoServiceRequest<HostedPhoto> request);
+
     /** How many items the account holds and how many it may hold. */
     PhotoServiceResponse<HostedAccountUsage> getAccountUsage();
 }

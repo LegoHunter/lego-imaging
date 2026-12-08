@@ -57,6 +57,7 @@ class FlickrPhotoServiceTest {
     private PhotosInterface photosInterface;
     private Auth flickrAuth;
     private FlickrAccountUsageReader accountUsageReader;
+    private FlickrOriginalDownloader originalDownloader;
     private FlickrPhotoServiceImpl flickrPhotoService;
 
     @BeforeEach
@@ -70,7 +71,9 @@ class FlickrPhotoServiceTest {
         flickrAuth.setTokenSecret("oauth-token-secret");
         RequestContext.getRequestContext().setAuth(null);
         accountUsageReader = mock(FlickrAccountUsageReader.class);
-        flickrPhotoService = new FlickrPhotoServiceImpl(uploader, photosetsInterface, photosInterface, flickrAuth, accountUsageReader);
+        originalDownloader = mock(FlickrOriginalDownloader.class);
+        flickrPhotoService = new FlickrPhotoServiceImpl(
+                uploader, photosetsInterface, photosInterface, flickrAuth, accountUsageReader, originalDownloader);
     }
 
     @AfterEach
@@ -327,6 +330,73 @@ class FlickrPhotoServiceTest {
                         HostedPhoto::getPrimary
                 )
                 .containsExactly("photo-1", "front.jpg", "Front view", "https://flickr.com/photos/user/photo-1", true);
+    }
+
+    @Test
+    void listAlbumPhotos_carriesTheOriginalFileAddressWhenFlickrSendsOne() throws Exception {
+        Photo withOriginal = new Photo();
+        withOriginal.setId("photo-1");
+        com.flickr4java.flickr.photos.Size original = new com.flickr4java.flickr.photos.Size();
+        original.setLabel(com.flickr4java.flickr.photos.Size.ORIGINAL);
+        original.setSource("https://live.staticflickr.com/65535/photo-1_secret_o.jpg");
+        withOriginal.setSizes(List.of(original));
+        Photo withoutOriginal = new Photo();
+        withoutOriginal.setId("photo-2");
+        PhotoList<Photo> photos = new PhotoList<>();
+        photos.add(withOriginal);
+        photos.add(withoutOriginal);
+        photos.setPage(1);
+        photos.setPages(1);
+        when(photosetsInterface.getPhotos(eq("album-123"), any(), eq(Flickr.PRIVACY_LEVEL_NO_FILTER), eq(500), eq(1)))
+                .thenReturn(photos);
+
+        PhotoServiceResponse<HostedPhotoPage> response = flickrPhotoService.listAlbumPhotos(new FlickrServiceRequest<>(
+                HostedAlbumPhotoSearchRequest.builder()
+                        .albumId("album-123")
+                        .page(1)
+                        .perPage(500)
+                        .build()
+        ));
+
+        assertThat(response.get().getPhotos())
+                .extracting(HostedPhoto::getOriginalUrl)
+                .containsExactly("https://live.staticflickr.com/65535/photo-1_secret_o.jpg", null);
+    }
+
+    @Test
+    void downloadOriginal_returnsTheBytesOfTheOriginalFile() throws Exception {
+        when(originalDownloader.download("https://live.staticflickr.com/o.jpg")).thenReturn(new byte[]{7, 8, 9});
+
+        PhotoServiceResponse<byte[]> response = flickrPhotoService.downloadOriginal(new FlickrServiceRequest<>(
+                HostedPhoto.builder().id("photo-1").originalUrl("https://live.staticflickr.com/o.jpg").build()
+        ));
+
+        assertThat(response.isError()).isFalse();
+        assertThat(response.get()).containsExactly(7, 8, 9);
+    }
+
+    @Test
+    void downloadOriginal_isAnErrorWhenThePhotoHasNoOriginalFileAddress() {
+        PhotoServiceResponse<byte[]> response = flickrPhotoService.downloadOriginal(new FlickrServiceRequest<>(
+                HostedPhoto.builder().id("photo-1").build()
+        ));
+
+        assertThat(response.isError()).isTrue();
+        assertThat(response.errorType()).isEqualTo(PhotoServiceErrorType.VALIDATION_FAILED);
+        verifyNoInteractions(originalDownloader);
+    }
+
+    @Test
+    void downloadOriginal_isARetryableErrorWhenTheDownloadFails() throws Exception {
+        when(originalDownloader.download(any())).thenThrow(new java.io.IOException("connection reset"));
+
+        PhotoServiceResponse<byte[]> response = flickrPhotoService.downloadOriginal(new FlickrServiceRequest<>(
+                HostedPhoto.builder().id("photo-1").originalUrl("https://live.staticflickr.com/o.jpg").build()
+        ));
+
+        assertThat(response.isError()).isTrue();
+        assertThat(response.errorType()).isEqualTo(PhotoServiceErrorType.NETWORK_ERROR);
+        assertThat(response.isRetryable()).isTrue();
     }
 
     @Test
