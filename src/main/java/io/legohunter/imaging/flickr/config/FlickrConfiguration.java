@@ -11,6 +11,7 @@ import com.flickr4java.flickr.photos.upload.UploadInterface;
 import com.flickr4java.flickr.photosets.PhotosetsInterface;
 import com.flickr4java.flickr.uploader.IUploader;
 import io.legohunter.imaging.flickr.impl.FlickrAccountUsageReader;
+import io.legohunter.imaging.flickr.impl.FlickrOriginalDownloader;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -67,6 +68,11 @@ public class FlickrConfiguration {
     @Bean
     public FlickrAccountUsageReader flickrAccountUsageReader(Transport flickrTransport, Secrets flickrSecrets) {
         return new FlickrAccountUsageReader(flickrTransport, flickrSecrets);
+    }
+
+    @Bean
+    public FlickrOriginalDownloader flickrOriginalDownloader() {
+        return new FlickrOriginalDownloader();
     }
 
     @Bean

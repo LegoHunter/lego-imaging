@@ -10,5 +10,10 @@ public class HostedPhoto {
     private String title;
     private String description;
     private String url;
+    /**
+     * Address of the file exactly as it was uploaded, when the provider gave one. Null when it did not, for
+     * example when the caller may not download originals.
+     */
+    private String originalUrl;
     private Boolean primary;
 }

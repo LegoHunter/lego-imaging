@@ -4,6 +4,7 @@ import com.drew.imaging.ImageMetadataReader;
 import com.drew.metadata.Directory;
 import com.drew.metadata.Metadata;
 import com.drew.metadata.Tag;
+import com.drew.metadata.exif.ExifSubIFDDirectory;
 import io.legohunter.imaging.metadata.model.ConditionEnum;
 import io.legohunter.imaging.metadata.model.ImageMetadata;
 import lombok.extern.slf4j.Slf4j;
@@ -13,6 +14,8 @@ import org.springframework.stereotype.Service;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.security.MessageDigest;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Set;
@@ -26,6 +29,7 @@ import java.util.Optional;
 @Slf4j
 @Service
 public class MetadataExtractorService {
+    private static final DateTimeFormatter EXIF_DATE_TIME = DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss");
 
     public ImageMetadata extractMetadata(byte[] bytes) {
         try (InputStream is = new ByteArrayInputStream(bytes)) {
@@ -66,6 +70,30 @@ public class MetadataExtractorService {
             return imageMetadata;
         } catch (Exception e) {
             throw new RuntimeException("Image metadata extraction failed", e);
+        }
+    }
+
+    /**
+     * The moment the picture was taken, as the camera wrote it (EXIF DateTimeOriginal): a wall-clock time with no
+     * time zone. It survives a re-export of the same picture, which a checksum of the file does not. Empty when
+     * the file carries none or cannot be read.
+     */
+    public Optional<LocalDateTime> extractCaptureTime(byte[] bytes) {
+        if (bytes == null || bytes.length == 0) {
+            return Optional.empty();
+        }
+        try (InputStream is = new ByteArrayInputStream(bytes)) {
+            Metadata metadata = ImageMetadataReader.readMetadata(is);
+            for (ExifSubIFDDirectory directory : metadata.getDirectoriesOfType(ExifSubIFDDirectory.class)) {
+                String value = trimToNull(directory.getString(ExifSubIFDDirectory.TAG_DATETIME_ORIGINAL));
+                if (value != null) {
+                    return Optional.of(LocalDateTime.parse(value, EXIF_DATE_TIME));
+                }
+            }
+            return Optional.empty();
+        } catch (Exception e) {
+            log.debug("metadata.captureTime.unreadable reason={}", e.getMessage());
+            return Optional.empty();
         }
     }
 
