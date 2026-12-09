@@ -10,7 +10,7 @@
     </parent>
     <groupId>io.legohunter</groupId>
     <artifactId>lego-imaging</artifactId>
-    <version>1.4.0</version>
+    <version>1.4.1-SNAPSHOT</version>
     <name>Lego :: Imaging</name>
     <description>Lego :: Imaging with Flickr API</description>
 
